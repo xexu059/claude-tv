@@ -1,0 +1,10 @@
+{
+  "name": "claude-tv",
+  "version": "1.0.0",
+  "description": "Claude assistant for Samsung TV (TizenBrew module)",
+  "packageType": "app",
+  "appName": "Claude",
+  "appPath": "app/index.html",
+  "keys": ["ColorF0Red", "ColorF1Green", "ChannelUp", "ChannelDown"],
+  "license": "MIT"
+}

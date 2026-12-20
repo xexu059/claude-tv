@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Claude</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #1f1e1d; color: #f5f4ef; font-family: "Samsung One", "SamsungOne", Arial, sans-serif; }
+  #app { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  header { position: absolute; left: 96px; right: 96px; top: 48px; height: 80px; display: flex; display: -webkit-flex; align-items: center; -webkit-align-items: center; }
+  .logo { width: 56px; height: 56px; margin-right: 24px; }
+  header h1 { font-size: 44px; font-weight: 400; letter-spacing: 0.5px; }
+  header .hint { margin-left: auto; font-size: 24px; color: #9c9a92; }
+  #chat { position: absolute; left: 96px; right: 96px; top: 160px; bottom: 220px; overflow: hidden; }
+  #scroller { position: absolute; left: 0; right: 0; bottom: 0; }
+  .msg { max-width: 1400px; margin-bottom: 28px; font-size: 34px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.user { margin-left: auto; background: #3a3936; padding: 22px 32px; border-radius: 28px; max-width: 1100px; }
+  .msg.assistant { color: #f5f4ef; padding: 0 8px; }
+  .msg.error { color: #ff9b85; }
+  .thinking { color: #9c9a92; font-style: italic; }
+  #welcome { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
+  #welcome h2 { font-size: 64px; font-weight: 300; margin-bottom: 56px; }
+  .chips { display: flex; display: -webkit-flex; justify-content: center; -webkit-justify-content: center; flex-wrap: wrap; -webkit-flex-wrap: wrap; }
+  .chip { font-size: 30px; padding: 20px 36px; margin: 12px; border-radius: 40px; background: #2d2c2a; border: 3px solid #3d3c39; color: #e8e6dc; }
+  #bar { position: absolute; left: 96px; right: 96px; bottom: 72px; height: 112px; display: flex; display: -webkit-flex; align-items: center; -webkit-align-items: center; }
+  #input { -webkit-flex: 1; flex: 1; height: 100px; font-size: 34px; padding: 0 36px; border-radius: 50px; border: 3px solid #4a4945; background: #2d2c2a; color: #f5f4ef; outline: none; }
+  .btn { height: 100px; padding: 0 44px; margin-left: 20px; font-size: 32px; border-radius: 50px; border: 3px solid transparent; background: #d97757; color: #1f1e1d; font-weight: bold; }
+  .btn.secondary { background: #2d2c2a; color: #e8e6dc; border-color: #3d3c39; font-weight: normal; }
+  .focusable:focus, .focusable.focused { outline: none; border-color: #f5f4ef !important; box-shadow: 0 0 0 6px rgba(217,119,87,0.55); }
+  #setup { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #1f1e1d; padding: 180px 320px; display: none; }
+  #setup h2 { font-size: 56px; font-weight: 400; margin-bottom: 32px; }
+  #setup p { font-size: 30px; line-height: 1.5; color: #c2c0b6; margin-bottom: 40px; }
+  #setup .row { display: flex; display: -webkit-flex; }
+  #keyInput { -webkit-flex: 1; flex: 1; height: 100px; font-size: 30px; padding: 0 32px; border-radius: 24px; border: 3px solid #4a4945; background: #2d2c2a; color: #f5f4ef; outline: none; }
+  #setupMsg { margin-top: 28px; font-size: 28px; color: #ff9b85; min-height: 40px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <svg class="logo" viewBox="0 0 100 100"><g fill="#d97757"><path d="M50 6 L56 40 L50 50 L44 40 Z"/><path d="M50 94 L44 60 L50 50 L56 60 Z"/><path d="M6 50 L40 44 L50 50 L40 56 Z"/><path d="M94 50 L60 56 L50 50 L60 44 Z"/><path d="M19 19 L45 41 L50 50 L41 45 Z"/><path d="M81 81 L55 59 L50 50 L59 55 Z"/><path d="M81 19 L59 45 L50 50 L55 41 Z"/><path d="M19 81 L41 55 L50 50 L45 59 Z"/></g></svg>
+    <h1>Claude</h1>
+    <div class="hint">▲▼ moverse · OK elegir · ↩ volver</div>
+  </header>
+  <div id="chat">
+    <div id="welcome">
+      <h2>¿En qué te ayudo?</h2>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="scroller"></div>
+  </div>
+  <div id="bar">
+    <input id="input" class="focusable" type="text" placeholder="Pulsa OK para escribir a Claude…">
+    <button id="send" class="btn focusable">Enviar</button>
+    <button id="clear" class="btn secondary focusable">Nueva</button>
+    <button id="settings" class="btn secondary focusable">⚙</button>
+  </div>
+  <div id="setup">
+    <h2>Conecta Claude</h2>
+    <p>Introduce tu clave de la API de Anthropic (empieza por <b>sk-ant-</b>). Se guarda solo en esta tele. Puedes crearla en console.anthropic.com → API Keys.</p>
+    <div class="row">
+      <input id="keyInput" class="focusable" type="text" placeholder="sk-ant-…">
+      <button id="saveKey" class="btn focusable">Guardar</button>
+    </div>
+    <div id="setupMsg"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var MODEL = 'claude-sonnet-5-5';
+  var KEY_STORE = 'claudetv_api_key';
+  var SYSTEM = 'Eres Claude, el asistente de IA de Anthropic, funcionando en la tele Samsung del usuario. ' +
+    'Respondes en español salvo que te hablen en otro idioma. La pantalla se lee desde el sofá: ' +
+    'sé claro y conciso, frases cortas, sin tablas ni bloques de código largos, y evita el formato Markdown (no uses asteriscos ni almohadillas).';
+  var SUGGESTIONS = ['Recomiéndame una película para esta noche', 'Cuéntame algo curioso', '¿Qué cocino hoy con lo que tengo?', 'Ayúdame a planear el fin de semana'];
+
+  var messages = [];
+  var busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- storage ----
+  function getKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
+  function setKey(k) { try { localStorage.setItem(KEY_STORE, k); } catch (e) {} }
+
+  // ---- TV keys ----
+  try {
+    var keys = ['MediaPlayPause', 'ColorF0Red', 'ColorF1Green'];
+    for (var i = 0; i < keys.length; i++) { try { tizen.tvinputdevice.registerKey(keys[i]); } catch (e) {} }
+  } catch (e) {}
+
+  // ---- focus management ----
+  function focusables() {
+    var scope = $('setup').style.display === 'block' ? $('setup') : $('app');
+    var list = scope.querySelectorAll('.focusable');
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.offsetParent !== null && !(scope === $('app') && $('setup').contains(el))) out.push(el);
+    }
+    return out;
+  }
+  function moveFocus(dir) {
+    var list = focusables();
+    if (!list.length) return;
+    var idx = list.indexOf(document.activeElement);
+    var next = idx === -1 ? 0 : (idx + dir + list.length) % list.length;
+    list[next].focus();
+  }
+
+  // ---- rendering ----
+  function clean(t) { return t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/`/g, ''); }
+  function addBubble(role, text) {
+    $('welcome').style.display = 'none';
+    var d = document.createElement('div');
+    d.className = 'msg ' + role;
+    d.textContent = text;
+    $('scroller').appendChild(d);
+    trim();
+    return d;
+  }
+  function trim() {
+    var sc = $('scroller'), box = $('chat');
+    while (sc.offsetHeight > box.offsetHeight && sc.children.length > 1) sc.removeChild(sc.firstChild);
+  }
+  var scrollOffset = 0;
+  function scrollChat(delta) {
+    scrollOffset = Math.max(0, scrollOffset + delta);
+    $('scroller').style.bottom = (-scrollOffset) + 'px';
+  }
+
+  function renderChips() {
+    var c = $('chips');
+    c.innerHTML = '';
+    for (var i = 0; i < SUGGESTIONS.length; i++) {
+      var b = document.createElement('button');
+      b.className = 'chip focusable';
+      b.textContent = SUGGESTIONS[i];
+      b.onclick = (function (t) { return function () { send(t); }; })(SUGGESTIONS[i]);
+      c.appendChild(b);
+    }
+  }
+
+  // ---- API ----
+  function send(text) {
+    text = (text || '').replace(/^\s+|\s+$/g, '');
+    if (!text || busy) return;
+    if (!getKey()) { showSetup(); return; }
+    busy = true;
+    $('input').value = '';
+    messages.push({ role: 'user', content: text });
+    addBubble('user', text);
+    var bubble = addBubble('assistant thinking', 'Pensando…');
+    scrollOffset = 0; scrollChat(0);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://api.anthropic.com/v1/messages', true);
+    xhr.setRequestHeader('content-type', 'application/json');
+    xhr.setRequestHeader('x-api-key', getKey());
+    xhr.setRequestHeader('anthropic-version', '2023-06-01');
+    xhr.setRequestHeader('anthropic-dangerous-direct-browser-access', 'true');
+    xhr.timeout = 90000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      busy = false;
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && data && data.content) {
+        var out = '';
+        for (var i = 0; i < data.content.length; i++) if (data.content[i].type === 'text') out += data.content[i].text;
+        messages.push({ role: 'assistant', content: out });
+        bubble.className = 'msg assistant';
+        bubble.textContent = clean(out);
+      } else {
+        messages.pop();
+        bubble.className = 'msg error';
+        var why = data && data.error ? data.error.message : ('sin conexión (código ' + xhr.status + ')');
+        if (xhr.status === 401) why = 'La clave de la API no es válida. Pulsa ⚙ para cambiarla.';
+        bubble.textContent = 'No he podido responder: ' + why;
+      }
+      trim();
+      $('input').focus();
+    };
+    xhr.ontimeout = function () { busy = false; bubble.className = 'msg error'; bubble.textContent = 'Ha tardado demasiado. Inténtalo otra vez.'; };
+    xhr.send(JSON.stringify({ model: MODEL, max_tokens: 1024, system: SYSTEM, messages: messages }));
+  }
+
+  // ---- setup ----
+  function showSetup() {
+    $('setup').style.display = 'block';
+    $('keyInput').value = getKey();
+    $('setupMsg').textContent = '';
+    $('keyInput').focus();
+  }
+  function saveKey() {
+    var k = $('keyInput').value.replace(/\s+/g, '');
+    if (k.indexOf('sk-ant-') !== 0) { $('setupMsg').textContent = 'La clave debe empezar por sk-ant-'; return; }
+    setKey(k);
+    $('setup').style.display = 'none';
+    $('input').focus();
+  }
+
+  // ---- events ----
+  $('send').onclick = function () { send($('input').value); };
+  $('clear').onclick = function () { messages = []; $('scroller').innerHTML = ''; $('welcome').style.display = 'block'; scrollOffset = 0; scrollChat(0); };
+  $('settings').onclick = showSetup;
+  $('saveKey').onclick = saveKey;
+  $('input').addEventListener('change', function () { if ($('input').value) send($('input').value); });
+  $('keyInput').addEventListener('change', saveKey);
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === 38) { e.preventDefault(); moveFocus(-1); }        // up
+    else if (k === 40) { e.preventDefault(); moveFocus(1); }    // down
+    else if (k === 37 && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); moveFocus(-1); }
+    else if (k === 39 && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); moveFocus(1); }
+    else if (k === 427 || k === 33) { scrollChat(200); }        // channel up / page up
+    else if (k === 428 || k === 34) { scrollChat(-200); }       // channel down / page down
+    else if (k === 13 && document.activeElement === $('input') && $('input').value) { send($('input').value); }
+    else if (k === 10009) {                                     // Return
+      e.preventDefault();
+      if ($('setup').style.display === 'block' && getKey()) { $('setup').style.display = 'none'; $('input').focus(); }
+      else { try { tizen.application.getCurrentApplication().exit(); } catch (err) {} }
+    }
+  });
+
+  renderChips();
+  if (!getKey()) showSetup(); else $('input').focus();
+})();
+</script>
+</body>
+</html>
